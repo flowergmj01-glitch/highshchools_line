@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>High School Japanese: Chat & Learn</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700&family=Nunito+Sans:wght@400;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #f3e5f5;
+            --card-bg: #ffffff;
+            --shadow: rgba(74, 20, 140, 0.15);
+            --primary: #8e24aa;
+            --secondary: #7b1fa2;
+            --text-main: #4a148c;
+            --text-sub: #6a1b9a;
+            --accent: #d81b60;
+            --line-bg: #7289da;
+            --line-bubble-left: #ffffff;
+            --line-bubble-right: #8de055;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0; padding: 0;
+            background-color: var(--bg-color);
+            font-family: 'Nunito Sans', 'Noto Sans JP', sans-serif;
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; overflow: hidden; user-select: none;
+        }
+
+        #presentation-container {
+            width: 1280px; height: 720px;
+            position: relative;
+            background-color: var(--card-bg);
+            box-shadow: 0 15px 30px var(--shadow);
+            border-radius: 12px;
+            overflow: hidden;
+            user-select: text;
+        }
+
+        .slide {
+            width: 100%; height: 100%; display: none;
+            padding: 30px 50px; position: relative; z-index: 1;
+            flex-direction: column; justify-content: center;
+        }
+        .slide.active { display: flex; }
+
+        /* Canvas & Layers */
+        .drawing-canvas, .content-layer {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        }
+        .drawing-canvas { z-index: 50; pointer-events: none; }
+        .content-layer { z-index: 51; pointer-events: none; }
+
+        /* Typography */
+        h1, h2, h3 { font-family: 'Noto Serif JP', serif; color: var(--primary); margin: 0; }
+        h1 { font-size: 48px; margin-bottom: 15px; }
+        h2 { font-size: 32px; margin-bottom: 20px; border-bottom: 3px solid var(--secondary); padding-bottom: 10px; width: 100%; }
+        h3 { font-size: 22px; margin-bottom: 8px; color: var(--secondary); }
+        p, li { color: var(--text-main); font-size: 18px; line-height: 1.6; margin-bottom: 6px; }
+        ruby { ruby-position: over; }
+        rt { font-size: 0.6em; color: var(--accent); font-weight: normal; }
+        .cn-trans { color: var(--text-sub); font-size: 16px; display: block; margin-top: -2px; margin-bottom: 10px; opacity: 0.85; font-family: "Noto Sans TC", sans-serif; }
+
+        /* Layouts */
+        .two-column { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; width: 100%; height: 100%; align-items: center; }
+        
+        /* Vocab Grid */
+        .vocab-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; width: 100%;
+        }
+        .vocab-item {
+            background: #fff; border: 1px solid #e1bee7; padding: 10px; border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05); text-align: center;
+        }
+        .vocab-word { font-size: 20px; font-weight: bold; color: var(--text-main); display: block;}
+        .vocab-mean { font-size: 16px; color: #666; display: block; margin-top: 5px;}
+
+        /* Grammar Box */
+        .grammar-container {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px;
+        }
+        .grammar-box {
+            background: #fafafa; border-left: 5px solid var(--accent);
+            padding: 15px; border-radius: 0 8px 8px 0;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .grammar-title { font-size: 20px; font-weight: bold; color: var(--primary); margin-bottom: 10px; display: block; }
+
+        /* LINE Chat */
+        .chat-container {
+            background-color: #7289da; border-radius: 15px; padding: 20px;
+            height: 500px; overflow-y: auto; display: flex; flex-direction: column;
+            gap: 10px; /* Reduced gap to fit translations */
+            border: 4px solid #333; width: 100%; max-width: 500px; margin: 0 auto;
+        }
+        .chat-bubble {
+            padding: 10px 16px; border-radius: 18px; max-width: 85%;
+            font-size: 18px; position: relative; line-height: 1.4;
+        }
+        .chat-left { align-self: flex-start; background-color: white; color: black; border-bottom-left-radius: 5px; }
+        .chat-right { align-self: flex-end; background-color: #8de055; color: black; border-bottom-right-radius: 5px; }
+        .chat-label { font-size: 12px; margin-bottom: 2px; color: white; }
+        
+        /* New Translation Style */
+        .chat-trans-text {
+            font-size: 14px; color: rgba(255,255,255,0.9); 
+            margin-top: 4px; margin-bottom: 8px; max-width: 85%;
+            font-family: "Noto Sans TC", sans-serif;
+        }
+
+        .chat-left-wrapper .chat-label { text-align: left; margin-left: 5px; }
+        .chat-left-wrapper .chat-trans-text { text-align: left; margin-left: 5px; align-self: flex-start; }
+        
+        .chat-right-wrapper .chat-label { text-align: right; margin-right: 5px; }
+        .chat-right-wrapper .chat-trans-text { text-align: right; margin-right: 5px; align-self: flex-end; }
+        
+        .chat-left-wrapper, .chat-right-wrapper { display: flex; flex-direction: column; width: 100%; }
+
+        /* Draggable Elements */
+        .draggable-text { position: absolute; background: rgba(255,255,255,0.9); border: 1px dashed var(--primary); padding: 5px; cursor: move; z-index: 100; min-width: 50px; }
+        .draggable-image { position: absolute; width: 200px; border: 2px dashed var(--primary); cursor: move; z-index: 99; resize: both; overflow: hidden;}
+        .draggable-image img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+        .draggable-image:hover::after { content: 'Double click to delete'; position: absolute; bottom: 0; left: 0; background: rgba(0,0,0,0.5); color: white; width: 100%; font-size: 10px; text-align: center; }
+
+        /* Toolbar - Horizontal Top Left */
+        #toolbar { 
+            position: fixed; 
+            top: 20px; 
+            left: 20px; 
+            background: white; 
+            padding: 10px 20px; 
+            border-radius: 50px; 
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2); 
+            display: flex; 
+            flex-direction: row; 
+            gap: 15px; 
+            z-index: 2000; 
+            align-items: center;
+        }
+        .tool-btn { background: none; border: none; font-size: 20px; cursor: pointer; padding: 10px; border-radius: 50%; width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; }
+        .tool-btn.active { background: var(--primary); color: white; }
+        
+        .nav-btn { 
+            position: absolute; 
+            top: 50%; 
+            transform: translateY(-50%); 
+            background: rgba(255,255,255,0.8); 
+            border: none; 
+            font-size: 30px; 
+            width: 50px; 
+            height: 50px; 
+            border-radius: 50%; 
+            cursor: pointer; 
+            z-index: 1500;
+            color: var(--primary); 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        #prev-btn { left: 20px; } 
+        #next-btn { right: 20px; }
+        
+        .full-bg { background-size: cover; background-position: center; }
+        .overlay { background-color: rgba(255,255,255,0.9); padding: 50px; border-radius: 10px; text-align: center; }
+        
+        #color-palette { display: flex; flex-direction: row; gap: 5px; } 
+        .divider { width: 1px; height: 30px; background: #ddd; } 
+    </style>
+</head>
+<body>
+
+<div id="presentation-container">
+    <button id="prev-btn" class="nav-btn" onclick="changeSlide(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+    <button id="next-btn" class="nav-btn" onclick="changeSlide(1)"><i class="fa-solid fa-chevron-right"></i></button>
+
+    <!-- Slide 1: Cover -->
+    <div class="slide active full-bg" style="background-image: url('https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=2070&auto=format&fit=crop');">
+        <div class="overlay">
+            <h1>中高生のための<br>リアル日本語会話</h1>
+            <h3>〜LINEで学ぶ日常表現〜</h3>
+            <p style="margin-top: 20px; font-size: 20px;">全10トピック・20ページ</p>
+        </div>
+    </div>
+
+    <!-- ================= TOPIC 1: TEST & PARENTS ================= -->
+    <!-- Slide 2: Chat -->
+    <div class="slide">
+        <h2>トピック 1: テストと親 (ロールプレイ)</h2>
+        <div class="two-column">
+            <div>
+                <h3><i class="fa-solid fa-pen"></i> 状況</h3>
+                <p>テストの結果が悪かった。親にバレるのが怖い。</p>
+                <span class="cn-trans">考試成績很差。很怕被父母發現。</span>
+                <div style="margin-top: 20px; background: #fff; padding: 15px; border-radius: 8px;">
+                    <p><strong>ヒント:</strong></p>
+                    <ul>
+                        <li>一夜漬け (臨時抱佛腳)</li>
+                        <li>怒られる (被罵)</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="chat-container">
+                <div class="chat-left-wrapper">
+                    <span class="chat-label">友達</span>
+                    <div class="chat-bubble chat-left">テストどうだった？数学、赤点回避した？</div>
+                    <div class="chat-trans-text">考試考得怎樣？數學，有及格嗎？</div>
+                </div>
+                <div class="chat-right-wrapper">
+                    <span class="chat-label">あなた</span>
+                    <div class="chat-bubble chat-right">終わった…。<ruby>一夜漬<rt>いちやづ</rt></ruby>けしたのに、全然ダメだった😭</div>
+                    <div class="chat-trans-text">完蛋了... 明明熬夜抱佛腳了，還是完全不行😭</div>
+                </div>
+                <div class="chat-left-wrapper">
+                    <span class="chat-label">友達</span>
+                    <div class="chat-bubble chat-left">うわ、ドンマイ。親に報告した？</div>
+                    <div class="chat-trans-text">哇，別在意。跟爸媽說了嗎？</div>
+                </div>
+                <div class="chat-right-wrapper">
+                    <span class="chat-label">あなた</span>
+                    <div class="chat-bubble chat-right">まだ。見せたら絶対_____から、隠そうかな…。</div>
+                    <div class="chat-trans-text">還沒。給他們看絕對會被_____，想把它藏起來...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 3: Vocab & Grammar -->
+    <div class="slide">
+        <h2>トピック 1: 単語と文法</h2>
+        <h3><i class="fa-solid fa-font"></i> 単語</h3>
+        <div class="vocab-grid">
+            <div class="vocab-item"><span class="vocab-word"><ruby>一夜漬<rt>いちやづ</rt></ruby>け</span><span class="vocab-mean">臨時抱佛腳</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>赤点<rt>あかてん</rt></ruby></span><span class="vocab-mean">不及格分數</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>返却<rt>へんきゃく</rt></ruby></span><span class="vocab-mean">發還(考卷)</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>説教<rt>せっきょう</rt></ruby></span><span class="vocab-mean">說教/訓話</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>没収<rt>ぼっしゅう</rt></ruby></span><span class="vocab-mean">沒收</span></div>
+            <div class="vocab-item"><span class="vocab-word">バレる</span><span class="vocab-mean">穿幫/被發現</span></div>
+        </div>
+
+        <div class="grammar-container">
+            <div class="grammar-box">
+                <span class="grammar-title">N4: ～（ら）れる (受身)</span>
+                <p>意味：<strong>被...</strong></p>
+                <p>例：親に<strong>怒られる</strong>。（被父母罵）</p>
+                <span class="cn-trans">被父母罵。</span>
+            </div>
+            <div class="grammar-box">
+                <span class="grammar-title">N3: ～のに (逆接)</span>
+                <p>意味：<strong>明明...卻... (表示遺憾)</strong></p>
+                <p>例：頑張った<strong>のに</strong>、ダメだった。</p>
+                <span class="cn-trans">明明努力了，卻還是不行。</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= TOPIC 2: SEAT CHANGE ================= -->
+    <!-- Slide 4: Chat -->
+    <div class="slide">
+        <h2>トピック 2: 席替え (ロールプレイ)</h2>
+        <div class="two-column">
+            <div>
+                <h3><i class="fa-solid fa-chair"></i> 状況</h3>
+                <p>席替え（くじ引き）の結果について話す。</p>
+                <span class="cn-trans">討論換座位（抽籤）的結果。</span>
+                <div style="margin-top: 20px; background: #fff; padding: 15px; border-radius: 8px;">
+                    <p><strong>ヒント:</strong></p>
+                    <ul>
+                        <li>くじ引き (抽籤)</li>
+                        <li>最前列 (第一排)</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="chat-container">
+                <div class="chat-left-wrapper">
+                    <span class="chat-label">友達</span>
+                    <div class="chat-bubble chat-left">今日の<ruby>席替<rt>せきが</rt></ruby>え、どうだった？いい席取れた？</div>
+                    <div class="chat-trans-text">今天的換座位怎麼樣？有抽到好位子嗎？</div>
+                </div>
+                <div class="chat-right-wrapper">
+                    <span class="chat-label">あなた</span>
+                    <div class="chat-bubble chat-right">最悪…。<ruby>最前列<rt>さいぜんれつ</rt></ruby>の真ん中引いちゃった😭</div>
+                    <div class="chat-trans-text">糟透了... 我抽到第一排正中間😭</div>
+                </div>
+                <div class="chat-left-wrapper">
+                    <span class="chat-label">友達</span>
+                    <div class="chat-bubble chat-left">うわ、先生の目の前じゃん（笑）</div>
+                    <div class="chat-trans-text">哇，完全在老師面前耶（笑）</div>
+                </div>
+                <div class="chat-right-wrapper">
+                    <span class="chat-label">あなた</span>
+                    <div class="chat-bubble chat-right">そう。授業中、絶対に_____ないよ。</div>
+                    <div class="chat-trans-text">對啊。上課中絕對不能_____了。</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 5: Vocab & Grammar -->
+    <div class="slide">
+        <h2>トピック 2: 単語と文法</h2>
+        <h3><i class="fa-solid fa-font"></i> 単語</h3>
+        <div class="vocab-grid">
+            <div class="vocab-item"><span class="vocab-word"><ruby>席替<rt>せきが</rt></ruby>え</span><span class="vocab-mean">換座位</span></div>
+            <div class="vocab-item"><span class="vocab-word">くじ<ruby>引<rt>び</rt></ruby>き</span><span class="vocab-mean">抽籤</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>最前列<rt>さいぜんれつ</rt></ruby></span><span class="vocab-mean">最前排</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>窓際<rt>まどぎわ</rt></ruby></span><span class="vocab-mean">靠窗</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>隣<rt>となり</rt></ruby></span><span class="vocab-mean">隔壁/鄰座</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>居眠<rt>いねむ</rt></ruby>り</span><span class="vocab-mean">打瞌睡</span></div>
+        </div>
+
+        <div class="grammar-container">
+            <div class="grammar-box">
+                <span class="grammar-title">N4: ～てしまう</span>
+                <p>意味：<strong>遺憾 / 不小心...</strong></p>
+                <p>例：引い<strong>てしまった</strong>。(口語：引いちゃった)</p>
+                <span class="cn-trans">不小心抽到了(感到遺憾)。</span>
+            </div>
+            <div class="grammar-box">
+                <span class="grammar-title">N4: ～（ら）れる (可能形)</span>
+                <p>意味：<strong>能... / 可以...</strong></p>
+                <p>例：寝<strong>られない</strong>。（不能睡）</p>
+                <span class="cn-trans">不能睡覺(太顯眼了)。</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= TOPIC 3: TEACHERS & RULES ================= -->
+    <!-- Slide 6: Chat -->
+    <div class="slide">
+        <h2>トピック 3: 先生と校則 (ロールプレイ)</h2>
+        <div class="two-column">
+            <div>
+                <h3><i class="fa-solid fa-user-tie"></i> 状況</h3>
+                <p>理不尽な先生や校則について愚痴を言う。</p>
+                <span class="cn-trans">抱怨不講理的老師和校規。</span>
+                <div style="margin-top: 20px; background: #fff; padding: 15px; border-radius: 8px;">
+                    <p><strong>ヒント:</strong></p>
+                    <ul>
+                        <li>口癖 (口頭禪)</li>
+                        <li>～なきゃいけない (必須...)</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="chat-container">
+                <div class="chat-left-wrapper">
+                    <span class="chat-label">友達</span>
+                    <div class="chat-bubble chat-left">生活指導の佐藤先生、また髪型のことでうるさいんだけど😤</div>
+                    <div class="chat-trans-text">生活指導的佐藤老師，又在囉唆髮型的事了😤</div>
+                </div>
+                <div class="chat-right-wrapper">
+                    <span class="chat-label">あなた</span>
+                    <div class="chat-bubble chat-right">あー、「高校生らしく」が_____の先生ね？</div>
+                    <div class="chat-trans-text">啊，那個口頭禪是「要有高中生樣子」的老師對吧？</div>
+                </div>
+                <div class="chat-left-wrapper">
+                    <span class="chat-label">友達</span>
+                    <div class="chat-bubble chat-left">そう！地毛なのに黒染めしろとか、理不尽すぎない？</div>
+                    <div class="chat-trans-text">沒錯！明明是天生髮色卻叫我染黑，太不講理了吧？</div>
+                </div>
+                <div class="chat-right-wrapper">
+                    <span class="chat-label">あなた</span>
+                    <div class="chat-bubble chat-right">本当それ。なんでツーブロック禁止なのか意味不明。</div>
+                    <div class="chat-trans-text">真的。完全不懂為什麼禁止推高(Two-block)。</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 7: Vocab & Grammar -->
+    <div class="slide">
+        <h2>トピック 3: 単語と文法</h2>
+        <h3><i class="fa-solid fa-font"></i> 単語</h3>
+        <div class="vocab-grid">
+            <div class="vocab-item"><span class="vocab-word"><ruby>口癖<rt>くちぐせ</rt></ruby></span><span class="vocab-mean">口頭禪</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>理不尽<rt>りふじん</rt></ruby></span><span class="vocab-mean">不講理/蠻橫</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>地毛<rt>じげ</rt></ruby></span><span class="vocab-mean">天生的髮色</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>頭髪<rt>とうはつ</rt></ruby><ruby>検査<rt>けんさ</rt></ruby></span><span class="vocab-mean">服儀檢查(頭髮)</span></div>
+            <div class="vocab-item"><span class="vocab-word">ギリギリ</span><span class="vocab-mean">極限/勉強合格</span></div>
+            <div class="vocab-item"><span class="vocab-word">ツーブロック</span><span class="vocab-mean">推高髮型(Two-block)</span></div>
+        </div>
+
+        <div class="grammar-container">
+            <div class="grammar-box">
+                <span class="grammar-title">N3: ～らしい</span>
+                <p>意味：<strong>像...一樣 / 有...的風格</strong></p>
+                <p>例：高校生<strong>らしく</strong>しなさい。</p>
+                <span class="cn-trans">要表現得像個高中生。</span>
+            </div>
+            <div class="grammar-box">
+                <span class="grammar-title">N3: ～しろ (命令形)</span>
+                <p>意味：<strong>做...！ (強制的命令)</strong></p>
+                <p>例：黒染め<strong>しろ</strong>。</p>
+                <span class="cn-trans">給我染黑！</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= TOPIC 4: AFTER SCHOOL ================= -->
+    <!-- Slide 8: Chat -->
+    <div class="slide">
+        <h2>トピック 4: 放課後の寄り道 (ロールプレイ)</h2>
+        <div class="two-column">
+            <div>
+                <h3><i class="fa-solid fa-burger"></i> 状況</h3>
+                <p>放課後、コンビニやファストフード店に行く。</p>
+                <span class="cn-trans">放學後去超商或速食店。</span>
+                <div style="margin-top: 20px; background: #fff; padding: 15px; border-radius: 8px;">
+                    <p><strong>ヒント:</strong></p>
+                    <ul>
+                        <li>新作 (新品)</li>
+                        <li>～ていこう (去做...吧/去...一下)</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="chat-container">
+                <div class="chat-right-wrapper">
+                    <span class="chat-label">あなた</span>
+                    <div class="chat-bubble chat-right">ねえ、今日帰りマック寄ってかない？🍟</div>
+                    <div class="chat-trans-text">欸，今天回家要不要順道去麥當勞？</div>
+                </div>
+                <div class="chat-left-wrapper">
+                    <span class="chat-label">友達</span>
+                    <div class="chat-bubble chat-left">ごめん、今ダイエット中だからマックはちょっと…</div>
+                    <div class="chat-trans-text">抱歉，我正在減肥，麥當勞有點...</div>
+                </div>
+                <div class="chat-right-wrapper">
+                    <span class="chat-label">あなた</span>
+                    <div class="chat-bubble chat-right">じゃあ、スタバは？_____のフラペチーノ出たらしいよ！</div>
+                    <div class="chat-trans-text">那星巴克呢？聽說出了_____的星冰樂喔！</div>
+                </div>
+                <div class="chat-left-wrapper">
+                    <span class="chat-label">友達</span>
+                    <div class="chat-bubble chat-left">え、新作！？それは飲むしかないね！行こう🥤</div>
+                    <div class="chat-trans-text">欸，新品！？那只能喝了！走吧🥤</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 9: Vocab & Grammar -->
+    <div class="slide">
+        <h2>トピック 4: 単語と文法</h2>
+        <h3><i class="fa-solid fa-font"></i> 単語</h3>
+        <div class="vocab-grid">
+            <div class="vocab-item"><span class="vocab-word"><ruby>寄<rt>よ</rt></ruby>り<ruby>道<rt>みち</rt></ruby></span><span class="vocab-mean">順道去別處</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>新作<rt>しんさく</rt></ruby></span><span class="vocab-mean">新品</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>誘惑<rt>ゆうわく</rt></ruby></span><span class="vocab-mean">誘惑</span></div>
+            <div class="vocab-item"><span class="vocab-word">スイーツ</span><span class="vocab-mean">甜點</span></div>
+            <div class="vocab-item"><span class="vocab-word">おごる</span><span class="vocab-mean">請客</span></div>
+            <div class="vocab-item"><span class="vocab-word">ポテト</span><span class="vocab-mean">薯條</span></div>
+        </div>
+
+        <div class="grammar-container">
+            <div class="grammar-box">
+                <span class="grammar-title">N4: ～ていく</span>
+                <p>意味：<strong>去做... (做完再繼續行程)</strong></p>
+                <p>例：寄っ<strong>ていこう</strong>。(口語：寄ってかない？)</p>
+                <span class="cn-trans">要不要順道去一下？</span>
+            </div>
+            <div class="grammar-box">
+                <span class="grammar-title">N3: ～しかない</span>
+                <p>意味：<strong>只有... / 只能...</strong></p>
+                <p>例：飲む<strong>しかない</strong>。</p>
+                <span class="cn-trans">只能喝了！(非喝不可)</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= TOPIC 5: GAMES ================= -->
+    <!-- Slide 10: Chat -->
+    <div class="slide">
+        <h2>トピック 5: スマホゲーム (ロールプレイ)</h2>
+        <div class="two-column">
+            <div>
+                <h3><i class="fa-solid fa-gamepad"></i> 状況</h3>
+                <p>ガチャの結果や協力プレイについて話す。</p>
+                <span class="cn-trans">討論轉蛋結果或協力遊玩。</span>
+                <div style="margin-top: 20px; background: #fff; padding: 15px; border-radius: 8px;">
+                    <p><strong>ヒント:</strong></p>
+                    <ul>
+                        <li>爆死 (慘敗/沒抽中)</li>
+                        <li>～そう (好像會...)</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="chat-container">
+                <div class="chat-left-wrapper">
+                    <span class="chat-label">友達</span>
+                    <div class="chat-bubble chat-left">ねえ、新イベントのガチャ引いた？</div>
+                    <div class="chat-trans-text">欸，新活動的轉蛋你抽了嗎？</div>
+                </div>
+                <div class="chat-right-wrapper">
+                    <span class="chat-label">あなた</span>
+                    <div class="chat-bubble chat-right">引いたけど、まさかの_____した…石なくなった😭</div>
+                    <div class="chat-trans-text">抽了，但沒想到竟然_____... 石頭都沒了😭</div>
+                </div>
+                <div class="chat-left-wrapper">
+                    <span class="chat-label">友達</span>
+                    <div class="chat-bubble chat-left">うわ、ドンマイw 俺は神引きしたわ！</div>
+                    <div class="chat-trans-text">哇，別在意w 我可是神抽呢！</div>
+                </div>
+                <div class="chat-right-wrapper">
+                    <span class="chat-label">あなた</span>
+                    <div class="chat-bubble chat-right">羨ましい！あとでランク上げ手伝ってよ。一人じゃ負け_____だから。</div>
+                    <div class="chat-trans-text">好羨慕！等一下幫我練排位啦。一個人的話感覺會輸。</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 11: Vocab & Grammar -->
+    <div class="slide">
+        <h2>トピック 5: 単語と文法</h2>
+        <h3><i class="fa-solid fa-font"></i> 単語</h3>
+        <div class="vocab-grid">
+            <div class="vocab-item"><span class="vocab-word"><ruby>爆死<rt>ばくし</rt></ruby></span><span class="vocab-mean">慘敗(沒抽中)</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>神引<rt>かみび</rt></ruby>き</span><span class="vocab-mean">神運氣(抽中大獎)</span></div>
+            <div class="vocab-item"><span class="vocab-word">ランク<ruby>上<rt>あ</rt></ruby>げ</span><span class="vocab-mean">練等/衝排名</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>協力<rt>きょうりょく</rt></ruby>プレイ</span><span class="vocab-mean">協力遊玩</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>課金<rt>かきん</rt></ruby></span><span class="vocab-mean">課金</span></div>
+            <div class="vocab-item"><span class="vocab-word">メンテ</span><span class="vocab-mean">維修(メンテナンス)</span></div>
+        </div>
+
+        <div class="grammar-container">
+            <div class="grammar-box">
+                <span class="grammar-title">N4: ～そう (様態)</span>
+                <p>意味：<strong>看起來快要... / 好像會...</strong></p>
+                <p>例：負け<strong>そう</strong>。</p>
+                <span class="cn-trans">看起來快輸了。</span>
+            </div>
+            <div class="grammar-box">
+                <span class="grammar-title">N3: ～てくれ (依頼・男言葉)</span>
+                <p>意味：<strong>幫我做...</strong></p>
+                <p>例：手伝っ<strong>て</strong>(くれ)。</p>
+                <span class="cn-trans">幫我一下。</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= TOPIC 6: SNS ================= -->
+    <!-- Slide 12: Chat -->
+    <div class="slide">
+        <h2>トピック 6: SNS事情 (ロールプレイ)</h2>
+        <div class="two-column">
+            <div>
+                <h3><i class="fa-brands fa-instagram"></i> 状況</h3>
+                <p>インスタのストーリーやTikTokについて話す。</p>
+                <span class="cn-trans">聊IG限動或TikTok。</span>
+                <div style="margin-top: 20px; background: #fff; padding: 15px; border-radius: 8px;">
+                    <p><strong>ヒント:</strong></p>
+                    <ul>
+                        <li>載せる (PO文/上傳)</li>
+                        <li>～かな (不知道是否...)</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="chat-container">
+                <div class="chat-right-wrapper">
+                    <span class="chat-label">あなた</span>
+                    <div class="chat-bubble chat-right">ねえ、この変顔の写真、ストーリーに_____てもいい？</div>
+                    <div class="chat-trans-text">欸，這張鬼臉的照片，PO到限動也可以嗎？</div>
+                </div>
+                <div class="chat-left-wrapper">
+                    <span class="chat-label">友達</span>
+                    <div class="chat-bubble chat-left">絶対ダメ！親しい友達限定ならいいけど。</div>
+                    <div class="chat-trans-text">絕對不行！如果是摯友限定的話還可以。</div>
+                </div>
+                <div class="chat-right-wrapper">
+                    <span class="chat-label">あなた</span>
+                    <div class="chat-bubble chat-right">わかった（笑）あ、TikTokで流行ってるこのダンス知ってる？</div>
+                    <div class="chat-trans-text">知道啦（笑）啊，你知道TikTok上很紅的這個舞嗎？</div>
+                </div>
+                <div class="chat-left-wrapper">
+                    <span class="chat-label">友達</span>
+                    <div class="chat-bubble chat-left">知ってる！今度一緒に撮ってみようよ！</div>
+                    <div class="chat-trans-text">知道！下次一起拍拍看吧！</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 13: Vocab & Grammar -->
+    <div class="slide">
+        <h2>トピック 6: 単語と文法</h2>
+        <h3><i class="fa-solid fa-font"></i> 単語</h3>
+        <div class="vocab-grid">
+            <div class="vocab-item"><span class="vocab-word">ストーリー</span><span class="vocab-mean">限時動態</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>投稿<rt>とうこう</rt></ruby></span><span class="vocab-mean">投稿/PO文</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>流行<rt>はや</rt></ruby>る</span><span class="vocab-mean">流行</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>裏<rt>うら</rt></ruby>アカ</span><span class="vocab-mean">小帳(秘密帳號)</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>加工<rt>かこう</rt></ruby></span><span class="vocab-mean">修圖</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>映<rt>は</rt></ruby>える</span><span class="vocab-mean">好拍/網美照</span></div>
+        </div>
+
+        <div class="grammar-container">
+            <div class="grammar-box">
+                <span class="grammar-title">N4: ～てもいい (許可)</span>
+                <p>意味：<strong>做...也可以嗎？</strong></p>
+                <p>例：載せ<strong>てもいい</strong>？</p>
+                <span class="cn-trans">PO上去也可以嗎？</span>
+            </div>
+            <div class="grammar-box">
+                <span class="grammar-title">N4: ～てみる (試行)</span>
+                <p>意味：<strong>試著做做看</strong></p>
+                <p>例：撮っ<strong>てみよう</strong>。</p>
+                <span class="cn-trans">試著拍拍看吧。</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= TOPIC 7: FRIENDSHIP TROUBLE ================= -->
+    <!-- Slide 14: Chat -->
+    <div class="slide">
+        <h2>トピック 7: 友人関係 (ロールプレイ)</h2>
+        <div class="two-column">
+            <div>
+                <h3><i class="fa-solid fa-comments"></i> 状況</h3>
+                <p>LINEの返信が来なくて不安、または喧嘩の仲直り。</p>
+                <span class="cn-trans">訊息沒回感到不安，或是吵架後和好。</span>
+                <div style="margin-top: 20px; background: #fff; padding: 15px; border-radius: 8px;">
+                    <p><strong>ヒント:</strong></p>
+                    <ul>
+                        <li>既読スルー (已讀不回)</li>
+                        <li>～まま (保持...狀態)</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="chat-container">
+                <div class="chat-right-wrapper">
+                    <span class="chat-label">あなた</span>
+                    <div class="chat-bubble chat-right">A子ちゃんにLINEしたけど、昨日から_____されたままなんだよね…</div>
+                    <div class="chat-trans-text">我傳LINE給A子，但從昨天開始就一直被_____...</div>
+                </div>
+                <div class="chat-left-wrapper">
+                    <span class="chat-label">友達</span>
+                    <div class="chat-bubble chat-left">え、喧嘩でもした？</div>
+                    <div class="chat-trans-text">欸，吵架了嗎？</div>
+                </div>
+                <div class="chat-right-wrapper">
+                    <span class="chat-label">あなた</span>
+                    <div class="chat-bubble chat-right">ちょっと言い合いになって…。謝りたいけど気まずくて。</div>
+                    <div class="chat-trans-text">稍微有點爭執... 想道歉但很尷尬。</div>
+                </div>
+                <div class="chat-left-wrapper">
+                    <span class="chat-label">友達</span>
+                    <div class="chat-bubble chat-left">電話してみたら？文字より気持ち伝わるよ。</div>
+                    <div class="chat-trans-text">試著打電話如何？比起文字更能傳達心意喔。</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 15: Vocab & Grammar -->
+    <div class="slide">
+        <h2>トピック 7: 単語と文法</h2>
+        <h3><i class="fa-solid fa-font"></i> 単語</h3>
+        <div class="vocab-grid">
+            <div class="vocab-item"><span class="vocab-word"><ruby>既読<rt>きどく</rt></ruby>スルー</span><span class="vocab-mean">已讀不回</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>未読<rt>みどく</rt></ruby>スルー</span><span class="vocab-mean">不讀不回</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>仲直<rt>なかなお</rt></ruby>り</span><span class="vocab-mean">和好</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>気<rt>き</rt></ruby>まずい</span><span class="vocab-mean">尷尬</span></div>
+            <div class="vocab-item"><span class="vocab-word">ブロック</span><span class="vocab-mean">封鎖</span></div>
+            <div class="vocab-item"><span class="vocab-word">スタ<ruby>連<rt>れん</rt></ruby></span><span class="vocab-mean">貼圖連發</span></div>
+        </div>
+
+        <div class="grammar-container">
+            <div class="grammar-box">
+                <span class="grammar-title">N3: ～まま (状態)</span>
+                <p>意味：<strong>保持...的狀態 / 就那樣...</strong></p>
+                <p>例：スルーされた<strong>まま</strong>だ。</p>
+                <span class="cn-trans">一直是被已讀不回的狀態。</span>
+            </div>
+            <div class="grammar-box">
+                <span class="grammar-title">N4: ～たら (提案)</span>
+                <p>意味：<strong>...的話怎麼樣？ (建議)</strong></p>
+                <p>例：電話してみ<strong>たら</strong>？</p>
+                <span class="cn-trans">試著打電話看看怎麼樣？</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= TOPIC 8: VACATION ================= -->
+    <!-- Slide 16: Chat -->
+    <div class="slide">
+        <h2>トピック 8: 長期休み (ロールプレイ)</h2>
+        <div class="two-column">
+            <div>
+                <h3><i class="fa-solid fa-plane"></i> 状況</h3>
+                <p>夏休み・冬休みの計画と、宿題の焦り。</p>
+                <span class="cn-trans">暑假/寒假的計畫，以及對作業的焦慮。</span>
+                <div style="margin-top: 20px; background: #fff; padding: 15px; border-radius: 8px;">
+                    <p><strong>ヒント:</strong></p>
+                    <ul>
+                        <li>終わらない (做不完)</li>
+                        <li>～予定 (預定...)</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="chat-container">
+                <div class="chat-left-wrapper">
+                    <span class="chat-label">友達</span>
+                    <div class="chat-bubble chat-left">夏休み、どっか行く_____ある？</div>
+                    <div class="chat-trans-text">暑假有去哪裡的_____嗎？</div>
+                </div>
+                <div class="chat-right-wrapper">
+                    <span class="chat-label">あなた</span>
+                    <div class="chat-bubble chat-right">家族で旅行に行くよ。でもその前に…</div>
+                    <div class="chat-trans-text">要跟家人去旅行喔。但在那之前...</div>
+                </div>
+                <div class="chat-left-wrapper">
+                    <span class="chat-label">友達</span>
+                    <div class="chat-bubble chat-left">どうしたの？</div>
+                    <div class="chat-trans-text">怎麼了？</div>
+                </div>
+                <div class="chat-right-wrapper">
+                    <span class="chat-label">あなた</span>
+                    <div class="chat-bubble chat-right">宿題が全然_____！助けて〜😭</div>
+                    <div class="chat-trans-text">作業完全_____！救命～😭</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 17: Vocab & Grammar -->
+    <div class="slide">
+        <h2>トピック 8: 単語と文法</h2>
+        <h3><i class="fa-solid fa-font"></i> 単語</h3>
+        <div class="vocab-grid">
+            <div class="vocab-item"><span class="vocab-word"><ruby>課題<rt>かだい</rt></ruby></span><span class="vocab-mean">課題/作業</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>焦<rt>あせ</rt></ruby>る</span><span class="vocab-mean">焦慮/著急</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>始業式<rt>しぎょうしき</rt></ruby></span><span class="vocab-mean">開學典禮</span></div>
+            <div class="vocab-item"><span class="vocab-word">お<ruby>年玉<rt>としだま</rt></ruby></span><span class="vocab-mean">壓歲錢</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>帰省<rt>きせい</rt></ruby></span><span class="vocab-mean">回老家</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>徹夜<rt>てつや</rt></ruby></span><span class="vocab-mean">熬夜</span></div>
+        </div>
+
+        <div class="grammar-container">
+            <div class="grammar-box">
+                <span class="grammar-title">N4: ～予定だ</span>
+                <p>意味：<strong>預定做... / 計畫...</strong></p>
+                <p>例：旅行に行く<strong>予定</strong>だ。</p>
+                <span class="cn-trans">計畫要去旅行。</span>
+            </div>
+            <div class="grammar-box">
+                <span class="grammar-title">N3: ～終わる</span>
+                <p>意味：<strong>做完...</strong></p>
+                <p>例：宿題が<strong>終わらない</strong>。</p>
+                <span class="cn-trans">作業做不完。</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= TOPIC 9: FUTURE & MONEY ================= -->
+    <!-- Slide 18: Chat -->
+    <div class="slide">
+        <h2>トピック 9: 進路とお金 (ロールプレイ)</h2>
+        <div class="two-column">
+            <div>
+                <h3><i class="fa-solid fa-graduation-cap"></i> 状況</h3>
+                <p>文理選択やお小遣いについて話す。</p>
+                <span class="cn-trans">討論文理組選擇或零用錢。</span>
+                <div style="margin-top: 20px; background: #fff; padding: 15px; border-radius: 8px;">
+                    <p><strong>ヒント:</strong></p>
+                    <ul>
+                        <li>迷う (猶豫/迷惘)</li>
+                        <li>～たり～たり (一下...一下...)</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="chat-container">
+                <div class="chat-right-wrapper">
+                    <span class="chat-label">あなた</span>
+                    <div class="chat-bubble chat-right">来年の文理選択、どうする？まだ_____てるんだよね。</div>
+                    <div class="chat-trans-text">明年的文理組選擇，你打算怎麼辦？我還在_____。</div>
+                </div>
+                <div class="chat-left-wrapper">
+                    <span class="chat-label">友達</span>
+                    <div class="chat-bubble chat-left">俺は理系かな。将来エンジニアになりたくて。</div>
+                    <div class="chat-trans-text">我應該是理組吧。將來想當工程師。</div>
+                </div>
+                <div class="chat-right-wrapper">
+                    <span class="chat-label">あなた</span>
+                    <div class="chat-bubble chat-right">すごい！明確だね。私なんてバイト代で服買っ_____、遊ん_____ばかりだよ💦</div>
+                    <div class="chat-trans-text">好厲害！目標很明確呢。我光是用打工費買衣服_____、玩樂_____💦</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 19: Vocab & Grammar -->
+    <div class="slide">
+        <h2>トピック 9: 単語と文法</h2>
+        <h3><i class="fa-solid fa-font"></i> 単語</h3>
+        <div class="vocab-grid">
+            <div class="vocab-item"><span class="vocab-word"><ruby>文系<rt>ぶんけい</rt></ruby></span><span class="vocab-mean">文組</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>理系<rt>りけい</rt></ruby></span><span class="vocab-mean">理組</span></div>
+            <div class="vocab-item"><span class="vocab-word">お<ruby>小遣<rt>こづか</rt></ruby>い</span><span class="vocab-mean">零用錢</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>志望校<rt>しぼうこう</rt></ruby></span><span class="vocab-mean">志願學校</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>憧<rt>あこが</rt></ruby>れ</span><span class="vocab-mean">憧憬</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>就職<rt>しゅうしょく</rt></ruby></span><span class="vocab-mean">就職</span></div>
+        </div>
+
+        <div class="grammar-container">
+            <div class="grammar-box">
+                <span class="grammar-title">N4: ～たり～たり</span>
+                <p>意味：<strong>做...啦做...啦 (列舉動作)</strong></p>
+                <p>例：服を買っ<strong>たり</strong>、遊ん<strong>たり</strong>している。</p>
+                <span class="cn-trans">買買衣服、玩樂什麼的。</span>
+            </div>
+            <div class="grammar-box">
+                <span class="grammar-title">N3: ～ばかり</span>
+                <p>意味：<strong>光是... / 淨是...</strong></p>
+                <p>例：遊んで<strong>ばかり</strong>。</p>
+                <span class="cn-trans">光是在玩。</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= TOPIC 10: SLANG ================= -->
+    <!-- Slide 20: Chat -->
+    <div class="slide">
+        <h2>トピック 10: 若者言葉 (ロールプレイ)</h2>
+        <div class="two-column">
+            <div>
+                <h3><i class="fa-solid fa-comment-dots"></i> 状況</h3>
+                <p>最近の流行語や、親が使う変な言葉について。</p>
+                <span class="cn-trans">關於最近的流行語，或父母使用的奇怪用語。</span>
+                <div style="margin-top: 20px; background: #fff; padding: 15px; border-radius: 8px;">
+                    <p><strong>ヒント:</strong></p>
+                    <ul>
+                        <li>ダサい (俗氣/很土)</li>
+                        <li>～がる (感到/表現出...)</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="chat-container">
+                <div class="chat-right-wrapper">
+                    <span class="chat-label">あなた</span>
+                    <div class="chat-bubble chat-right">最近、お父さんが家で「それな」って使ってきて、マジで_____w</div>
+                    <div class="chat-trans-text">最近我爸在家裡用「就是說啊（Sorena）」，真的_____w</div>
+                </div>
+                <div class="chat-left-wrapper">
+                    <span class="chat-label">友達</span>
+                    <div class="chat-bubble chat-left">うわ、それはきついw 親が若者言葉使うと冷めるよね。</div>
+                    <div class="chat-trans-text">哇，那好尷尬w 爸媽用年輕人用語超冷場的。</div>
+                </div>
+                <div class="chat-right-wrapper">
+                    <span class="chat-label">あなた</span>
+                    <div class="chat-bubble chat-right">でしょ？本人は若いつもりで面白_____けど、逆に痛いw</div>
+                    <div class="chat-trans-text">對吧？本人自以為年輕覺得很_____，反而很尷尬w</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 21: Vocab & Grammar -->
+    <div class="slide">
+        <h2>トピック 10: 単語と文法</h2>
+        <h3><i class="fa-solid fa-font"></i> 単語</h3>
+        <div class="vocab-grid">
+            <div class="vocab-item"><span class="vocab-word"><ruby>死語<rt>しご</rt></ruby></span><span class="vocab-mean">死語(過氣流行語)</span></div>
+            <div class="vocab-item"><span class="vocab-word">ダサい</span><span class="vocab-mean">俗氣/很土</span></div>
+            <div class="vocab-item"><span class="vocab-word">それな</span><span class="vocab-mean">就是說啊(表贊同)</span></div>
+            <div class="vocab-item"><span class="vocab-word">エモい</span><span class="vocab-mean">令人動容/有感觸</span></div>
+            <div class="vocab-item"><span class="vocab-word"><ruby>草<rt>くさ</rt></ruby></span><span class="vocab-mean">好笑(w)</span></div>
+            <div class="vocab-item"><span class="vocab-word">ガチ</span><span class="vocab-mean">認真的/真心的</span></div>
+        </div>
+
+        <div class="grammar-container">
+            <div class="grammar-box">
+                <span class="grammar-title">N3: ～がる (様子)</span>
+                <p>意味：<strong>(第三人) 感到... / 表現出...的樣子</strong></p>
+                <p>例：面白<strong>がっている</strong>。</p>
+                <span class="cn-trans">覺得很有趣的樣子。</span>
+            </div>
+            <div class="grammar-box">
+                <span class="grammar-title">N3: ～つもり</span>
+                <p>意味：<strong>自以為... (實際並非如此)</strong></p>
+                <p>例：若いつもり。</p>
+                <span class="cn-trans">自以為還年輕。</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 22: Closing -->
+    <div class="slide full-bg" style="background-image: url('https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=2070&auto=format&fit=crop');">
+        <div class="overlay">
+            <h1>レッスン終了！</h1>
+            <p>お<ruby>疲<rt>つか</rt></ruby>れ<ruby>様<rt>さま</rt></ruby>でした。</p>
+            <p style="margin-top:20px;">今日学んだ言葉を使って、<br>日本人の友達とLINEしてみましょう！</p>
+        </div>
+    </div>
+
+    <!-- Canvas & Layers -->
+</div>
+
+<!-- Input for Image Upload -->
+<input type="file" id="image-upload" accept="image/*" style="display: none;" onchange="handleImageUpload(this)">
+
+<!-- Toolbar -->
+<div id="toolbar">
+    <button class="tool-btn active" id="btn-move" onclick="setMode('move')"><i class="fa-solid fa-up-down-left-right"></i></button>
+    <button class="tool-btn" id="btn-pen" onclick="setMode('pen')"><i class="fa-solid fa-pen"></i></button>
+    <button class="tool-btn" id="btn-eraser" onclick="setMode('eraser')"><i class="fa-solid fa-eraser"></i></button>
+    <button class="tool-btn" id="btn-text" onclick="setMode('text')"><i class="fa-solid fa-font"></i></button>
+    <button class="tool-btn" id="btn-image" onclick="triggerImageUpload()"><i class="fa-solid fa-image"></i></button>
+    <div class="divider"></div>
+    <div id="color-palette"></div>
+    <div class="divider"></div>
+    <button class="tool-btn" onclick="exportPDF()"><i class="fa-solid fa-file-pdf"></i></button>
+</div>
+
+<script>
+    const colors = ['#8e24aa', '#d81b60', '#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#3949ab', '#546e7a', '#000000'];
+    let currentMode = 'move', currentColor = colors[0], isDrawing = false, currentSlide = 0;
+    const slides = document.querySelectorAll('.slide');
+
+    function init() {
+        // Palette
+        const palette = document.getElementById('color-palette');
+        colors.forEach((color, i) => {
+            const s = document.createElement('div');
+            s.className = `color-swatch ${i===0?'active':''}`;
+            s.style.backgroundColor = color;
+            s.style.width = '25px'; s.style.height = '25px'; s.style.borderRadius = '50%'; s.style.cursor = 'pointer'; s.style.border = '2px solid white'; s.style.boxShadow = '0 0 0 1px #ddd';
+            s.onclick = () => { currentColor = color; document.querySelectorAll('.color-swatch').forEach(el=>el.style.transform='scale(1)'); s.style.transform='scale(1.2)'; };
+            palette.appendChild(s);
+        });
+
+        // Setup Slides
+        slides.forEach(slide => {
+            const canvas = document.createElement('canvas');
+            canvas.className = 'drawing-canvas'; canvas.width = 1280; canvas.height = 720;
+            slide.appendChild(canvas);
+            const content = document.createElement('div');
+            content.className = 'content-layer';
+            slide.appendChild(content);
+            setupCanvas(canvas);
+            slide.addEventListener('mousedown', (e) => handleSlideClick(e, content));
+        });
+        updateNav();
+    }
+
+    function setMode(mode) {
+        currentMode = mode;
+        document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(`btn-${mode}`).classList.add('active');
+        const canvases = document.querySelectorAll('.drawing-canvas');
+        const contents = document.querySelectorAll('.content-layer');
+        const chats = document.querySelectorAll('.chat-container');
+        
+        if (mode === 'pen' || mode === 'eraser') {
+            canvases.forEach(c => c.style.pointerEvents = 'auto');
+            contents.forEach(c => c.style.pointerEvents = 'none');
+            chats.forEach(c => c.style.pointerEvents = 'none');
+            document.body.style.cursor = 'crosshair';
+        } else {
+            canvases.forEach(c => c.style.pointerEvents = 'none');
+            contents.forEach(c => c.style.pointerEvents = 'none'); // keep none, allow pointer-events on children
+            chats.forEach(c => c.style.pointerEvents = 'auto');
+            document.body.style.cursor = mode === 'text' ? 'text' : 'default';
+            // Re-enable pointer events for draggables
+            document.querySelectorAll('.draggable-text, .draggable-image').forEach(el => el.style.pointerEvents = 'auto');
+        }
+    }
+
+    function setupCanvas(canvas) {
+        const ctx = canvas.getContext('2d');
+        canvas.addEventListener('mousedown', e => {
+            if (currentMode !== 'pen' && currentMode !== 'eraser') return;
+            isDrawing = true; ctx.beginPath();
+            ctx.moveTo(e.offsetX, e.offsetY);
+        });
+        canvas.addEventListener('mousemove', e => {
+            if (!isDrawing) return;
+            ctx.lineWidth = currentMode === 'eraser' ? 20 : 3;
+            ctx.lineCap = 'round';
+            if (currentMode === 'eraser') ctx.globalCompositeOperation = 'destination-out';
+            else { ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = currentColor; }
+            ctx.lineTo(e.offsetX, e.offsetY); ctx.stroke();
+        });
+        canvas.addEventListener('mouseup', () => isDrawing = false);
+    }
+
+    function handleSlideClick(e, layer) {
+        if (currentMode !== 'text') return;
+        if (e.target.closest('.draggable-text') || e.target.closest('.draggable-image') || e.target.closest('.chat-container')) return;
+        const div = document.createElement('div');
+        div.className = 'draggable-text'; div.contentEditable = true; div.innerHTML = 'Text';
+        div.style.left = e.offsetX + 'px'; div.style.top = e.offsetY + 'px';
+        div.style.color = currentColor;
+        setupDrag(div);
+        div.addEventListener('dblclick', () => div.remove());
+        layer.appendChild(div);
+        setTimeout(() => div.focus(), 0);
+    }
+
+    function triggerImageUpload() { document.getElementById('image-upload').click(); }
+    function handleImageUpload(input) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = e => {
+                const layer = slides[currentSlide].querySelector('.content-layer');
+                const div = document.createElement('div');
+                div.className = 'draggable-image'; div.style.left = '100px'; div.style.top = '100px';
+                const img = document.createElement('img'); img.src = e.target.result;
+                div.appendChild(img); setupDrag(div);
+                div.addEventListener('dblclick', () => div.remove());
+                layer.appendChild(div);
+            };
+            reader.readAsDataURL(input.files[0]);
+            input.value = '';
+        }
+    }
+
+    function setupDrag(el) {
+        let isDrag = false, startX, startY, initL, initT;
+        el.addEventListener('mousedown', e => {
+            if (currentMode !== 'move') return;
+            // Check for resize handle (bottom-right)
+            if (el.classList.contains('draggable-image') && e.offsetX > el.offsetWidth - 20 && e.offsetY > el.offsetHeight - 20) return;
+            isDrag = true; startX = e.clientX; startY = e.clientY;
+            initL = el.offsetLeft; initT = el.offsetTop;
+            e.stopPropagation();
+        });
+        window.addEventListener('mousemove', e => {
+            if (!isDrag) return;
+            el.style.left = (initL + e.clientX - startX) + 'px';
+            el.style.top = (initT + e.clientY - startY) + 'px';
+        });
+        window.addEventListener('mouseup', () => isDrag = false);
+    }
+
+    function changeSlide(dir) {
+        slides[currentSlide].classList.remove('active');
+        currentSlide = Math.max(0, Math.min(slides.length - 1, currentSlide + dir));
+        slides[currentSlide].classList.add('active');
+        updateNav();
+    }
+    function updateNav() {
+        document.getElementById('prev-btn').disabled = currentSlide === 0;
+        document.getElementById('next-btn').disabled = currentSlide === slides.length - 1;
+    }
+    function exportPDF() { window.print(); }
+
+    init();
+</script>
+</body>
+</html>
